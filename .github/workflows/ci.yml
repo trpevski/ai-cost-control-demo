@@ -1,0 +1,15 @@
+name: Offline provider verification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  ledger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: make up
+      - run: curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8000/readyz
+      - run: make seed demo verify
+      - if: always()
+        run: make down

@@ -1,0 +1,69 @@
+@base = http://127.0.0.1:8000
+@tenant = {{$processEnv TENANT_TOKEN}}
+@admin = {{$processEnv ADMIN_TOKEN}}
+@tenantId = 00000000-0000-0000-0000-000000000001
+@op = {{$guid}}
+@attempt = {{$guid}}
+@evidence = {{$guid}}
+@resolution = {{$guid}}
+
+GET {{base}}/healthz
+
+###
+GET {{base}}/readyz
+
+###
+POST {{base}}/v1/generate
+Authorization: Bearer {{tenant}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{"feature":"summary","model":"demo","input":"Example","max_output_tokens":40}
+
+###
+GET {{base}}/v1/budget
+Authorization: Bearer {{tenant}}
+
+###
+GET {{base}}/v1/usage?limit=10&cursor=0
+Authorization: Bearer {{tenant}}
+
+###
+GET {{base}}/v1/alerts
+Authorization: Bearer {{tenant}}
+
+###
+GET {{base}}/v1/operations/{{op}}
+Authorization: Bearer {{tenant}}
+
+###
+POST {{base}}/v1/admin/tenants
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"name":"lab"}
+
+###
+PUT {{base}}/v1/admin/tenants/{{tenantId}}/budgets/2027-01
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"budget_limit":"100","soft_limit_bps":8000}
+
+###
+GET {{base}}/v1/admin/reconciliation
+Authorization: Bearer {{admin}}
+
+### Replace IDs with verified references before either action.
+POST {{base}}/v1/admin/operations/{{op}}/cancel
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"resolution_key":"{{resolution}}","evidence":"{{evidence}}"}
+
+###
+POST {{base}}/v1/admin/operations/{{op}}/resolve
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"resolution_key":"{{resolution}}","evidence":"{{evidence}}","attempt_id":"{{attempt}}","decision":"FAILED_NO_CHARGE"}

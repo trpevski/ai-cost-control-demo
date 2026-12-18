@@ -1,0 +1,54 @@
+x-postgres: &pg
+  image: postgres:16
+  user: postgres
+  healthcheck:
+    test: ["CMD-SHELL","pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+services:
+  db:
+    <<: *pg
+    environment:
+      POSTGRES_USER: demo
+      POSTGRES_DB: demo
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?run make setup}
+    volumes: [ledger:/var/lib/postgresql/data]
+  migrate:
+    build: .
+    environment: &config
+      DATABASE_URL: postgresql+psycopg://demo:${DB_PASSWORD}@db/demo
+    depends_on:
+      db: {condition: service_healthy}
+    command: python -m alembic upgrade head
+  api:
+    build: .
+    environment:
+      <<: *config
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?run make setup}
+      TENANT_TOKEN: ${TENANT_TOKEN:?run make setup}
+      HMAC_SECRET: ${HMAC_SECRET:?run make setup}
+      MOCK_PROFILE: ${MOCK_PROFILE:-success}
+      EXTRA_TENANTS: ${EXTRA_TENANTS:-}
+      RPM: ${RPM:-60}
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    ports: ["127.0.0.1:8000:8000"]
+  testdb:
+    <<: *pg
+    profiles: [test]
+    environment:
+      POSTGRES_USER: tester
+      POSTGRES_DB: ledger_test
+      POSTGRES_PASSWORD: ${TEST_PASSWORD:?run make setup}
+    tmpfs: ["/var/lib/postgresql/data:uid=999,gid=999"]
+  test:
+    profiles: [test]
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://tester:${TEST_PASSWORD}@testdb/ledger_test
+    depends_on:
+      testdb: {condition: service_healthy}
+    command: sh -ec 'python -m alembic upgrade head && python -m pytest -q'
+volumes:
+  ledger:
