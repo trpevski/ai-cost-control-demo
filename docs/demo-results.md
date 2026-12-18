@@ -22,3 +22,5 @@ Atomic accepted=1 denied=1 calls=1 held=4.00 spent=98.00 reserved=0.00
 ```
 
 The unsafe barrier forces both initial reads. The atomic latch inspects committed holds while the provider waits. Synthetic results establish the tested accounting behavior only. No paid API traffic, remote CI run, load benchmark or deployment was performed.
+
+A fresh local clone of 4dcba6a passed the README setup and Compose commands on empty database volumes. The test profile passed all 56 cases. A separate HTTP smoke check against Uvicorn returned ok from both probes. Two matching POST requests returned replayed=false followed by replayed=true. The budget moved from $94 to $98 once. The API log contained only startup messages.
