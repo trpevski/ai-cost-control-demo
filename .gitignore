@@ -1,7 +1,33 @@
-.env
-.venv/
-__pycache__/
-.*_cache/
-*.pyc
+# Private planning material and local tool settings
+/description/
+.agents/
+.codex/
+.claude/
+.idea/
+.vscode/
 .DS_Store
-.env.tmp
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python environments, builds and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.*_cache/
+*.egg-info/
+/build/
+/dist/
+
+# Local test results, logs and database exports
+.coverage
+.coverage.*
+htmlcov/
+*.log
+*.dump
+*.sql.gz
